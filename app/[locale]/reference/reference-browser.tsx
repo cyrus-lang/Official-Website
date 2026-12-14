@@ -117,6 +117,22 @@ export default function ReferenceBrowser({ reference, locale }: { reference: Ref
 
   return (
     <div className="min-h-screen">
+      <style>{`
+        @keyframes reference-target-flash {
+          0%, 75% {
+            background-color: color-mix(in oklab, var(--color-primary) 8%, transparent);
+            box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-primary) 18%, transparent);
+          }
+          100% {
+            background-color: transparent;
+            box-shadow: 0 0 0 1px transparent;
+          }
+        }
+        .reference-item:target {
+          border-radius: 0.5rem;
+          animation: reference-target-flash 3.4s ease-out forwards;
+        }
+      `}</style>
       <div className="mx-auto grid max-w-[96rem] items-start gap-6 px-4 pt-12 pb-8 sm:px-8 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_19rem] xl:gap-x-10">
         <h1 className="min-w-0 self-center text-2xl font-bold tracking-tight sm:text-3xl lg:col-start-1 lg:row-start-1">{t("title")}</h1>
         <div className="flex w-full items-center gap-2 rounded-lg border border-input bg-background/60 px-3 shadow-xs backdrop-blur-xl focus-within:ring-2 focus-within:ring-primary/50 dark:bg-zinc-950/60 lg:col-start-2 lg:row-start-1">
@@ -205,7 +221,7 @@ export default function ReferenceBrowser({ reference, locale }: { reference: Ref
                       <ul className={kind ? "mt-3 divide-y" : "divide-y"}>
                         {items.map((item) => (
                           <li key={item.name}>
-                            <article id={itemId(module, item)} tabIndex={-1} className="scroll-mt-[calc(var(--header-height)+1rem)] py-5 target:rounded-md target:bg-primary/5">
+                            <article id={itemId(module, item)} tabIndex={-1} className="reference-item -mx-3 scroll-mt-[calc(var(--header-height)+1rem)] px-3 py-5">
                               <div className="flex flex-wrap items-start justify-between gap-3">
                                 <h4>
                                   <a href={`#${itemId(module, item)}`} className="inline-flex items-center gap-2 font-semibold text-primary hover:underline">
