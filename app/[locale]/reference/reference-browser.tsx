@@ -210,7 +210,7 @@ export default function ReferenceBrowser({ reference, locale }: { reference: Ref
           <div hidden={!!term} className="space-y-10">
             {reference.modules.map((module) => (
               <section key={module.id} id={module.id} className="scroll-mt-[calc(var(--header-height)+1rem)]">
-                <div className="mb-5 border-b pb-4">
+                <div className="mb-5 border-b px-3 pb-4">
                   <h2 className="text-2xl font-semibold"><code dir="ltr">{module.path}</code></h2>
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">{module.description[locale]}</p>
                 </div>
@@ -222,7 +222,7 @@ export default function ReferenceBrowser({ reference, locale }: { reference: Ref
                       <ul className={kind ? "mt-3 divide-y" : "divide-y"}>
                         {items.map((item) => (
                           <li key={item.name}>
-                            <article id={itemId(module, item)} tabIndex={-1} className={`-mx-3 scroll-mt-[calc(var(--header-height)+1rem)] px-3 py-5 transition-colors duration-700 ${flashedId === itemId(module, item) ? "bg-primary/8" : ""}`}>
+                            <article id={itemId(module, item)} tabIndex={-1} className={`scroll-mt-[calc(var(--header-height)+1rem)] px-3 py-5 transition-colors duration-700 ${flashedId === itemId(module, item) ? "bg-primary/8" : ""}`}>
                               <div className="flex flex-wrap items-start justify-between gap-3">
                                 <h4>
                                   <a href={`#${itemId(module, item)}`} className="inline-flex items-center gap-2 font-semibold text-primary hover:underline">
