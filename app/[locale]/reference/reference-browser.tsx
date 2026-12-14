@@ -1,5 +1,6 @@
 "use client";
 
+import CodeBlock from "@/components/code-block";
 import { Link } from "@/i18n/navigation";
 import { ArrowUpRight, Hash, Network, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -49,11 +50,16 @@ function itemId(module: ReferenceModule, item: ReferenceItem) {
   return `${module.id}-${item.name}`;
 }
 
+function moduleSource(reference: Reference, module: ReferenceModule) {
+  return `${reference.source}/${module.id}`;
+}
+
 export default function ReferenceBrowser({ reference, locale }: { reference: Reference; locale: Locale }) {
   const t = useTranslations("Reference");
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<Scope>("all");
   const [moduleFilter, setModuleFilter] = useState("");
+  const [groupByKind, setGroupByKind] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const searchResults = useRef<HTMLDivElement>(null);
   const term = query.trim().toLowerCase();
@@ -105,12 +111,16 @@ export default function ReferenceBrowser({ reference, locale }: { reference: Ref
     return knownKinds.some((known) => known === kind) ? t(`groups.${kind}`) : kind;
   }
 
+  function visibleItems(items: ReferenceItem[]) {
+    return groupByKind ? groupItems(items) : [["", items] as [string, ReferenceItem[]]];
+  }
+
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto grid max-w-[96rem] items-start gap-6 px-4 pt-12 pb-8 sm:px-8 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_17rem] xl:gap-x-10">
+    <div className="min-h-screen">
+      <div className="mx-auto grid max-w-[96rem] items-start gap-6 px-4 pt-12 pb-8 sm:px-8 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_19rem] xl:gap-x-10">
         <h1 className="min-w-0 self-center text-2xl font-bold tracking-tight sm:text-3xl lg:col-start-1 lg:row-start-1">{t("title")}</h1>
-        <div className="flex w-full items-center gap-2 rounded-lg border px-3 focus-within:ring-2 focus-within:ring-primary/50 lg:col-start-2 lg:row-start-1">
-            <Search size={19} className="shrink-0 text-primary" aria-hidden="true" />
+        <div className="flex w-full items-center gap-2 rounded-lg border border-input bg-background/60 px-3 shadow-xs backdrop-blur-xl focus-within:ring-2 focus-within:ring-primary/50 dark:bg-zinc-950/60 lg:col-start-2 lg:row-start-1">
+            <Search size={18} className="shrink-0 text-muted-foreground" aria-hidden="true" />
             <input
               ref={input}
               type="search"
@@ -122,11 +132,11 @@ export default function ReferenceBrowser({ reference, locale }: { reference: Ref
                 if (event.key === "Escape") setQuery("");
                 if (event.key === "Enter" && term) searchResults.current?.querySelector<HTMLButtonElement>("li button")?.focus();
               }}
-              className="h-12 min-w-0 flex-1 bg-transparent text-sm outline-none [&::-webkit-search-cancel-button]:hidden"
+              className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none [&::-webkit-search-cancel-button]:hidden"
             />
             {query ? (
-              <button type="button" className="p-2 text-muted-foreground hover:text-foreground" aria-label={t("clear")} onClick={() => { setQuery(""); input.current?.focus(); }}>
-                <X size={17} aria-hidden="true" />
+              <button type="button" className="p-1.5 text-muted-foreground hover:text-foreground" aria-label={t("clear")} onClick={() => { setQuery(""); input.current?.focus(); }}>
+                <X size={16} aria-hidden="true" />
               </button>
             ) : (
               <kbd className="hidden rounded border bg-muted px-2 py-0.5 text-xs text-muted-foreground sm:block" aria-hidden="true">/</kbd>
@@ -139,7 +149,7 @@ export default function ReferenceBrowser({ reference, locale }: { reference: Ref
                 <h2 className="text-xl font-semibold">{t("results")}</h2>
                 <select
                   aria-label={t("filterModule")}
-                  className="rounded-md border bg-background px-3 py-2 text-sm"
+                  className="rounded-md border border-input bg-background/60 px-3 py-2 text-sm shadow-xs backdrop-blur-xl dark:bg-zinc-950/60"
                   value={moduleFilter}
                   onChange={(event) => setModuleFilter(event.target.value)}
                 >
@@ -162,52 +172,60 @@ export default function ReferenceBrowser({ reference, locale }: { reference: Ref
               </div>
               <p role="status" className="mb-3 text-sm text-muted-foreground">{t("count", { count: results.length })}</p>
               {results.length ? (
-                <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+                <ul className="divide-y overflow-hidden rounded-xl border bg-background shadow-xs">
                   {results.map(({ module, item }) => (
                     <li key={itemId(module, item)}>
-                      <button type="button" onClick={() => openResult(module, item)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
+                      <button type="button" onClick={() => openResult(module, item)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
                         <span className="min-w-0">
                           <code dir="ltr" className="block break-all text-start text-sm font-medium text-primary">{module.path}::{item.name}</code>
                           <span className="text-sm text-muted-foreground">{item.description[locale]}</span>
                         </span>
-                        <ArrowUpRight size={16} className="shrink-0 text-primary" aria-hidden="true" />
+                        <ArrowUpRight size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
                       </button>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">{t("empty")}</p>
+                <p className="rounded-xl border border-dashed bg-background p-5 text-sm text-muted-foreground shadow-xs">{t("empty")}</p>
               )}
             </div>
           )}
-          <div hidden={!!term} className="space-y-9">
+          <div hidden={!!term} className="space-y-10">
             {reference.modules.map((module) => (
               <section key={module.id} id={module.id} className="scroll-mt-[calc(var(--header-height)+1rem)]">
-                <div className="mb-4 border-b pb-4">
+                <div className="mb-5 border-b pb-4">
                   <h2 className="text-2xl font-semibold"><code dir="ltr">{module.path}</code></h2>
-                  <p className="mt-2 text-sm text-muted-foreground">{module.description[locale]}</p>
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">{module.description[locale]}</p>
                 </div>
 
-                <div className="space-y-7">
-                  {groupItems(module.items).map(([kind, items]) => (
-                    <div key={kind}>
-                      <h3 className="text-lg font-semibold">{groupLabel(kind)}</h3>
-                      <ul className="mt-2 divide-y">
+                <div className="space-y-8">
+                  {visibleItems(module.items).map(([kind, items]) => (
+                    <div key={kind || "all"}>
+                      {kind ? <h3 className="text-lg font-semibold">{groupLabel(kind)}</h3> : null}
+                      <ul className={kind ? "mt-3 divide-y" : "divide-y"}>
                         {items.map((item) => (
                           <li key={item.name}>
-                            <article id={itemId(module, item)} tabIndex={-1} className="space-y-3 scroll-mt-[calc(var(--header-height)+1rem)] py-4 target:rounded-md target:bg-primary/5">
-                              <h4>
-                                <a href={`#${itemId(module, item)}`} className="inline-flex items-center gap-2 font-semibold text-primary hover:underline">
-                                  <Hash size={14} aria-hidden="true" />
-                                  <code dir="ltr">{item.name}</code>
+                            <article id={itemId(module, item)} tabIndex={-1} className="scroll-mt-[calc(var(--header-height)+1rem)] py-5 target:rounded-md target:bg-primary/5">
+                              <div className="flex flex-wrap items-start justify-between gap-3">
+                                <h4>
+                                  <a href={`#${itemId(module, item)}`} className="inline-flex items-center gap-2 font-semibold text-primary hover:underline">
+                                    <Hash size={15} aria-hidden="true" />
+                                    <code dir="ltr">{item.name}</code>
+                                  </a>
+                                </h4>
+                                <a href={moduleSource(reference, module)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary">
+                                  {t("viewSource")}
+                                  <ArrowUpRight size={14} className="shrink-0" aria-hidden="true" />
                                 </a>
-                              </h4>
-                              <p className="whitespace-pre-line text-sm text-muted-foreground">{item.description[locale]}</p>
-                              <pre dir="ltr" className="overflow-x-auto rounded-md bg-muted p-3 text-left text-sm"><code>{item.signature}</code></pre>
+                              </div>
+                              <p className="mt-3 whitespace-pre-line text-sm leading-6 text-muted-foreground">{item.description[locale]}</p>
+                              <div className="mt-4">
+                                <CodeBlock language="cyrus" title={item.name}>{item.signature}</CodeBlock>
+                              </div>
                               {item.example && (
-                                <div>
-                                  <p className="mb-2 text-sm font-semibold">{t("example")}</p>
-                                  <pre dir="ltr" className="overflow-x-auto rounded-md bg-muted p-3 text-left text-sm"><code>{item.example}</code></pre>
+                                <div className="mt-4">
+                                  <p className="mb-2 text-sm font-medium text-foreground">{t("example")}</p>
+                                  <CodeBlock language="cyrus" title="example">{item.example}</CodeBlock>
                                 </div>
                               )}
                             </article>
@@ -221,18 +239,24 @@ export default function ReferenceBrowser({ reference, locale }: { reference: Ref
             ))}
           </div>
         </div>
-        <nav aria-label={t("index")} className={`flex min-w-0 flex-col rounded-lg border p-3 lg:sticky lg:top-[calc(var(--header-height)+1rem)] lg:order-none lg:col-start-2 lg:row-start-2 lg:max-h-[calc(100dvh-var(--header-height)-2rem)] ${term ? "order-3" : "order-1"}`}>
-          <p className="mb-3 shrink-0 text-sm font-semibold">{t("index")}</p>
-          <div className="min-h-0 max-h-52 overflow-auto lg:max-h-none">
+        <nav aria-label={t("index")} className={`flex min-w-0 flex-col rounded-xl border border-border bg-background/60 p-4 shadow-xs backdrop-blur-xl dark:bg-zinc-950/60 lg:sticky lg:top-[calc(var(--header-height)+1rem)] lg:order-none lg:col-start-2 lg:row-start-2 lg:max-h-[calc(100dvh-var(--header-height)-2rem)] ${term ? "order-3" : "order-1"}`}>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <p className="shrink-0 text-sm font-semibold">{t("index")}</p>
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+              <input type="checkbox" checked={groupByKind} onChange={(event) => setGroupByKind(event.target.checked)} className="size-4 accent-[var(--color-primary)]" />
+              <span>{t("groupByKind")}</span>
+            </label>
+          </div>
+          <div className="min-h-0 max-h-56 overflow-auto lg:max-h-none">
             {reference.modules.map((module) => (
-              <div key={module.id} className="mb-4 last:mb-0">
-                <a href={`#${module.id}`} onClick={term ? resetSearch : undefined} className="block break-all text-xs font-semibold text-primary hover:underline"><code dir="ltr">{module.path}</code></a>
-                {groupItems(module.items).map(([kind, items]) => (
-                  <div key={kind} className="mt-2 border-s ps-2">
-                    <p className="text-xs text-muted-foreground">{groupLabel(kind)}</p>
-                    <ul>
+              <div key={module.id} className="mb-5 last:mb-0">
+                <a href={`#${module.id}`} onClick={term ? resetSearch : undefined} className="block break-all text-sm font-semibold text-primary hover:underline"><code dir="ltr">{module.path}</code></a>
+                {visibleItems(module.items).map(([kind, items]) => (
+                  <div key={kind || "all"} className="mt-2 border-s ps-3">
+                    {kind ? <p className="mb-1 text-xs font-medium text-muted-foreground">{groupLabel(kind)}</p> : null}
+                    <ul className="space-y-1">
                       {items.map((item) => (
-                        <li key={item.name}><a href={`#${itemId(module, item)}`} onClick={term ? resetSearch : undefined} className="block break-all py-0.5 text-xs hover:text-primary hover:underline"><code dir="ltr">{item.name}</code></a></li>
+                        <li key={item.name}><a href={`#${itemId(module, item)}`} onClick={term ? resetSearch : undefined} className="block break-all py-0.5 text-sm text-muted-foreground hover:text-primary hover:underline"><code dir="ltr">{item.name}</code></a></li>
                       ))}
                     </ul>
                   </div>
@@ -240,12 +264,12 @@ export default function ReferenceBrowser({ reference, locale }: { reference: Ref
               </div>
             ))}
           </div>
-          <div className="mt-3 shrink-0 space-y-2 border-t pt-3">
-            <a href={reference.source} className="flex items-center gap-2 py-1 text-sm text-muted-foreground hover:text-primary">
-              <ArrowUpRight size={15} className="shrink-0" aria-hidden="true" /> {t("source")}
+          <div className="mt-4 shrink-0 space-y-3 border-t pt-4">
+            <a href={reference.source} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 text-sm text-muted-foreground hover:text-primary">
+              <ArrowUpRight size={18} className="shrink-0" aria-hidden="true" /> {t("source")}
             </a>
-            <Link href="/reference/graph" className="flex items-center gap-2 py-1 text-sm text-muted-foreground hover:text-primary">
-              <Network size={15} className="shrink-0" aria-hidden="true" /> {t("graph.title")}
+            <Link href="/reference/graph" className="flex items-center gap-2.5 text-sm text-muted-foreground hover:text-primary">
+              <Network size={18} className="shrink-0" aria-hidden="true" /> {t("graph.title")}
             </Link>
           </div>
         </nav>
