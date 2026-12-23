@@ -6,6 +6,15 @@ import { homeExamplesCodeSnippets } from "@/content/home/home-examples-code";
 import LogoDark from "@/app/assets/logo-dark.png";
 import LogoLight from "@/app/assets/logo-light.png";
 import Image from "next/image";
+import hljs from "highlight.js/lib/core";
+import typescript from "highlight.js/lib/languages/typescript";
+
+hljs.registerLanguage("typescript", typescript);
+
+const examples = Object.entries(homeExamplesCodeSnippets).map(([name, code]) => ({
+  filename: `${name}.cyrus`,
+  html: hljs.highlight(code, { language: "typescript" }).value,
+}));
 
 export const HomeHero = ({ t }: TranslationProps) => (
   <section className="relative py-20 md:py-28 lg:py-36 overflow-hidden">
@@ -13,7 +22,7 @@ export const HomeHero = ({ t }: TranslationProps) => (
     <div className="container relative z-10">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
         {/* Left Side: Logo, Title, Subtitle, Buttons */}
-        <div className="animate-fade-in lg:col-span-5 space-y-6 text-center lg:text-start">
+        <div className="animate-fade-in lg:col-span-5 space-y-6 text-center lg:text-start lg:self-start lg:flex lg:flex-col lg:justify-center lg:h-full lg:max-h-[36rem] lg:min-h-max">
           <div className="flex justify-center lg:justify-start">
             <div className="relative w-20 h-20 sm:w-25 sm:h-25">
               <Image
@@ -51,8 +60,8 @@ export const HomeHero = ({ t }: TranslationProps) => (
         </div>
 
         {/* Right Side: Custom HeroCode component */}
-        <div className="lg:col-span-7">
-          <HeroCode code={homeExamplesCodeSnippets["hello"]} />
+        <div className="min-w-0 lg:col-span-7">
+          <HeroCode examples={examples} label={t("hero.codeExamples")} />
         </div>
       </div>
     </div>

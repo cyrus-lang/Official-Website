@@ -3,7 +3,7 @@ export const homeExamplesCodeTabs = [
 ];
 
 export const homeExamplesCodeSnippets: Record<string, string> = {
-  hello: `import std::mem::arena{ArenaAllocator};
+  main: `import std::mem::arena{ArenaAllocator};
 import std::mem::libc{LibcAllocator};
 import std::mem{Allocator};
 import std::libc{printf};
@@ -20,5 +20,29 @@ pub fn main() {
     *x = 10;
     
     printf("x: %d\\n", *x);
+}`,
+  generics: `import std::libc{printf};
+
+struct Box<T> {
+    pub value: T,
+
+    pub fn new(value: T) Self {
+        return Self { value };
+    }
+}
+
+struct Container<T> {
+    pub box: Box<T>
+}
+
+pub fn main() {
+    var container = Container { box: Box.new("Cyrus!") };
+
+    printf("%s\\n", container.box.value);
+}`,
+  hello: `import std::libc{printf};
+
+pub fn main() {
+    printf("Hello, Cyrus!\\n");
 }`,
 };
